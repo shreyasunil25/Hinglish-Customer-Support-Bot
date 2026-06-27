@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickKart Support</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .chat-container {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 480px;
+      max-width: 96vw;
+      display: flex;
+      flex-direction: column;
+      height: 640px;
+    }
+
+    .chat-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chat-header .avatar {
+      width: 36px; height: 36px;
+      background: #F97316;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 600; font-size: 15px;
+    }
+    .chat-header .title { font-weight: 600; font-size: 15px; color: #1a1a1a; }
+    .chat-header .subtitle { font-size: 12px; color: #888; margin-top: 1px; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg { display: flex; flex-direction: column; max-width: 85%; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.bot  { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .msg.user .bubble { background: #F97316; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.bot  .bubble { background: #f0f0f0; color: #1a1a1a; border-bottom-left-radius: 4px; }
+    .msg.bot.escalated .bubble { background: #FEF2F2; border: 1px solid #FECACA; }
+
+    .meta {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+    .badge.high   { background: #DCFCE7; color: #166534; }
+    .badge.medium { background: #FEF9C3; color: #854D0E; }
+    .badge.low    { background: #FEE2E2; color: #991B1B; }
+
+    .escalation-note {
+      font-size: 12px;
+      color: #DC2626;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .input-row {
+      padding: 14px 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 8px;
+    }
+
+    #user-input {
+      flex: 1;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    #user-input:focus { border-color: #F97316; }
+
+    #send-btn {
+      background: #F97316;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    #send-btn:hover { background: #ea6a0a; }
+    #send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    .typing .bubble::after {
+      content: "●●●";
+      animation: blink 1s infinite;
+      letter-spacing: 2px;
+      font-size: 12px;
+    }
+    @keyframes blink {
+      0%,100% { opacity: .3; }
+      50%      { opacity: 1; }
+    }
+
+    /* suggested queries */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 16px 12px;
+    }
+    .suggestion {
+      font-size: 12px;
+      padding: 5px 10px;
+      border: 1px solid #F97316;
+      border-radius: 99px;
+      color: #F97316;
+      cursor: pointer;
+      background: #fff;
+      transition: background .15s;
+    }
+    .suggestion:hover { background: #FFF7ED; }
+  </style>
+</head>
+<body>
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="avatar">Q</div>
+    <div>
+      <div class="title">QuickKart Support</div>
+      <div class="subtitle">(Supports Hinglish)</div>
+    </div>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="msg bot">
+      <div class="bubble">
+        Namaste! Main QuickKart ka support assistant hoon. 
+        Return, order tracking, COD, ya koi bhi issue — pooch lo! 😊
+      </div>
+    </div>
+  </div>
+
+  <div class="suggestions" id="suggestions">
+    <button class="suggestion" onclick="sendSuggestion(this)">Return karna hai</button>
+    <button class="suggestion" onclick="sendSuggestion(this)">Order cancel karo</button>
+    <button class="suggestion" onclick="sendSuggestion(this)">COD available hai?</button>
+    <button class="suggestion" onclick="sendSuggestion(this)">Wrong item aaya</button>
+    <button class="suggestion" onclick="sendSuggestion(this)">Payment deduct hua</button>
+  </div>
+
+  <div class="input-row">
+    <input id="user-input" type="text" placeholder="Kuch bhi pooch sakte ho..." autocomplete="off"/>
+    <button id="send-btn" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  const input    = document.getElementById("user-input");
+  const messages = document.getElementById("messages");
+  const sendBtn  = document.getElementById("send-btn");
+
+  input.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+
+  function sendSuggestion(el) {
+    input.value = el.textContent;
+    sendMessage();
+  }
+
+  function scrollToBottom() {
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function appendMessage(role, text, meta = {}) {
+    const wrapper = document.createElement("div");
+    wrapper.className = `msg ${role}` + (meta.escalated ? " escalated" : "");
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerHTML = text.replace(/\n/g, "<br>");
+    wrapper.appendChild(bubble);
+
+    if (role === "bot" && meta.confidence) {
+      const metaRow = document.createElement("div");
+      metaRow.className = "meta";
+
+      const badge = document.createElement("span");
+      badge.className = `badge ${meta.confidence}`;
+      badge.textContent = {
+        high:   "High confidence",
+        medium: "Medium confidence",
+        low:    "Escalated"
+      }[meta.confidence] || meta.confidence;
+      metaRow.appendChild(badge);
+
+      if (meta.score !== null && meta.score !== undefined) {
+        const scoreSpan = document.createElement("span");
+        scoreSpan.textContent = `score: ${meta.score}`;
+        metaRow.appendChild(scoreSpan);
+      }
+      wrapper.appendChild(metaRow);
+    }
+
+    messages.appendChild(wrapper);
+    scrollToBottom();
+    return wrapper;
+  }
+
+  async function sendMessage() {
+    const query = input.value.trim();
+    if (!query) return;
+
+    input.value = "";
+    sendBtn.disabled = true;
+    document.getElementById("suggestions").style.display = "none";
+
+    appendMessage("user", query);
+
+    // typing indicator
+    const typingEl = document.createElement("div");
+    typingEl.className = "msg bot typing";
+    typingEl.innerHTML = '<div class="bubble"></div>';
+    messages.appendChild(typingEl);
+    scrollToBottom();
+
+    try {
+      const res  = await fetch("/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ query })
+      });
+      const data = await res.json();
+      typingEl.remove();
+
+      appendMessage("bot", data.answer, {
+        confidence: data.confidence,
+        escalated:  data.escalated,
+        score:      data.debug?.best_score
+      });
+    } catch (err) {
+      typingEl.remove();
+      appendMessage("bot", "Kuch gadbad ho gayi. Thodi der baad try karein.");
+    }
+
+    sendBtn.disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>
